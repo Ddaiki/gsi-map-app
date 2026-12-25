@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>航空写真 輪郭・面積検索</title>
+<title>航空写真から屋根面積を調べる（コンセプト）</title>
+<meta name="description" content="航空写真と建物の輪郭から屋根の面積を調べ、葺き替え費用の目安を試せるコンセプトサイトです。実際の見積もりではありません。">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src='https://unpkg.com/@turf/turf@6/turf.min.js'></script>
@@ -128,6 +129,7 @@
       <input type="text" id="address-input" placeholder="住所を入力して検索" autocomplete="off">
       <button id="search-button" class="button">検索</button>
     </div>
+    <div style="margin-top:6px; font-size:12px; color:#555;">コンセプトサイトです。実際の見積もりではありません。</div>
     <div id="suggestions"></div>
     <div id="action-buttons"></div>
     <!-- info-boxを検索ボックス内の一番下に配置 -->
@@ -402,7 +404,7 @@ if (!estimateBtn) {
   estimateBtn = document.createElement('a');
   estimateBtn.id = 'estimate-link-btn';
   estimateBtn.style.cssText = 'display:block; margin-top:10px; padding:8px; background:#e67e22; color:white; text-align:center; border-radius:4px; text-decoration:none; font-size:13px;';
-  estimateBtn.textContent = '🏠 見積もりを作成する';
+  estimateBtn.textContent = '🏠 費用の目安を試す（仮の単価）';
   document.getElementById('roof-calculator').appendChild(estimateBtn);
 }
 const area = Math.round(totalRoofArea);

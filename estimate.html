@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>屋根葺き替え概算見積もり</title>
+<title>屋根葺き替え概算シミュレーター（コンセプト）</title>
+<meta name="description" content="屋根の面積から葺き替え費用の目安を計算する、コンセプトサイトです。仮の単価を使っており、実際の見積もりではありません。">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; background: #f5f5f5; color: #2c2c2c; }
@@ -86,6 +87,14 @@
 
   .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
 
+  .concept-notice {
+    max-width: 868px; margin: 16px auto 0; padding: 12px 16px;
+    background: #fff4d6; border: 1px solid #e0b84c; border-radius: 8px;
+    color: #4a3800; font-size: 0.92rem; line-height: 1.6;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  @media (max-width: 900px) { .concept-notice { margin: 16px 16px 0; } }
+
   .note { font-size: 0.8rem; color: #999; margin-top: 8px; }
 
   /* ===== 印刷用スタイル ===== */
@@ -117,12 +126,17 @@
 <div class="page-header no-print">
   <div>
     <a href="javascript:history.back()">← 地図アプリに戻る</a>
-    <h1>🏠 屋根葺き替え概算見積もり</h1>
+    <h1>🏠 屋根葺き替え概算シミュレーター（コンセプト）</h1>
   </div>
 </div>
 
 <div class="print-only" style="padding: 12px 20px; background: #2c2c2c; color: white;">
-  <h1 style="font-size: 1.1rem;">屋根葺き替え概算見積もり</h1>
+  <h1 style="font-size: 1.1rem;">屋根葺き替え概算シミュレーター（コンセプト）</h1>
+</div>
+
+<div class="concept-notice" role="note">
+  <strong>これはコンセプトサイトです。</strong><br>
+  仮の単価で計算しています。実際の見積もりではありません。
 </div>
 
 <div class="container">
@@ -150,7 +164,7 @@
   </div>
 
   <div class="card no-print">
-    <h2>🔧 屋根種類・単価設定</h2>
+    <h2>🔧 屋根種類・単価設定（仮の単価）</h2>
     <div class="roof-tabs" id="roof-tabs"></div>
     <div id="unit-panels"></div>
   </div>
@@ -180,7 +194,7 @@
 
   <div id="result-section" style="display:none;">
     <div class="card">
-      <h2 id="result-title">📄 概算見積もり比較</h2>
+      <h2 id="result-title">📄 概算の比較（仮の単価・見積もりではありません）</h2>
 
       <div class="print-only" style="margin-bottom: 16px; font-size: 0.9rem; display: flex; gap: 40px; flex-wrap: wrap;">
         <div><strong>物件名：</strong><span id="print-property"></span></div>
@@ -191,7 +205,7 @@
 
       <div class="result-grid" id="result-grid"></div>
 
-      <p class="note">※ この金額はあくまで概算です。現地調査後に正式なお見積もりをご提案いたします。</p>
+      <p class="note">※ 仮の単価で計算した目安です。実際の見積もりではありません。</p>
     </div>
 
     <div class="btn-row no-print">
@@ -203,51 +217,12 @@
 </div>
 
 <script>
-// ===== 屋根種類のデフォルト設定（通信失敗時の予備） =====
-let roofTypes = [
+// ===== 屋根種類と仮の単価（円/m²）。実際の見積もりの単価ではない =====
+const roofTypes = [
   { id: 'honbuki', name: '和瓦（本葺き）', materialUnit: 8000, laborUnit: 6000 },
   { id: 'sanbuki', name: '和瓦（桟葺き）', materialUnit: 6000, laborUnit: 4500 },
   { id: 'tatebiraki', name: '立平葺き', materialUnit: 4500, laborUnit: 3000 },
 ];
-
-// ===== スプレッドシートからのデータ取得 =====
-const SHEET_ID = '1LrFR2RIGqhTt2oYd0N08CERxr5dlC9BxONt5_OFD6-Y';
-const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
-
-fetch(url)
-  .then(r => r.text())
-  .then(text => {
-    // Google Visualization APIの不要なプレフィックスを除去してJSON化
-    const json = JSON.parse(text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
-    const rows = json.table.rows;
-
-    // スプレッドシートの値でデフォルト値を上書きする
-    try {
-      // 1行目（インデックス0）がヘッダーだとして、2行目（インデックス1）から読み取る
-      if (rows[1]) {
-        roofTypes[0].materialUnit = rows[1].c[3] ? rows[1].c[3].v : roofTypes[0].materialUnit;
-        roofTypes[0].laborUnit = rows[1].c[4] ? rows[1].c[4].v : roofTypes[0].laborUnit;
-      }
-      if (rows[2]) {
-        roofTypes[1].materialUnit = rows[2].c[3] ? rows[2].c[3].v : roofTypes[1].materialUnit;
-        roofTypes[1].laborUnit = rows[2].c[4] ? rows[2].c[4].v : roofTypes[1].laborUnit;
-      }
-      // ガルテクトの行（rows[3]）を読み飛ばし、立平葺きの行（rows[4]）をroofTypes[2]に割り当てる
-      if (rows[4]) {
-        roofTypes[2].materialUnit = rows[4].c[3] ? rows[4].c[3].v : roofTypes[2].materialUnit;
-        roofTypes[2].laborUnit = rows[4].c[4] ? rows[4].c[4].v : roofTypes[2].laborUnit;
-      }
-    } catch (e) {
-      console.warn("スプレッドシートのパースエラー。デフォルト値を使用します。");
-    }
-
-    // データの取得と反映が終わったらUIを描画
-    initApp();
-  })
-  .catch(error => {
-    console.error("スプレッドシート通信エラー:", error);
-    initApp(); // エラー時もデフォルト値で起動
-  });
 
 // ===== 初期化処理 =====
 function initApp() {
@@ -386,6 +361,8 @@ function fmt(n) {
 function printEstimate() {
   window.print();
 }
+
+initApp();
 </script>
 </body>
 </html>
